@@ -59,7 +59,7 @@ with st.form("yeni_kayit", clear_on_submit=True):
         verileri_kaydet()
         st.success(f"Kayıt başarılı! ID: {yeni_id}")
 
-# 2. Arama ve Düzenlenebilir Liste
+# 2. Arama ve Düzenlenebilir Liste (Durum, Telefon vb. buradan çift tıklanarak değiştirilir)
 st.markdown("---")
 arama = st.text_input("🔍 Müşteri Adı, Telefon veya Model ile Ara:")
 df = st.session_state.musteriler
@@ -69,7 +69,7 @@ if arama:
                                  arama.lower() in str(row['Telefon']).lower() or 
                                  arama.lower() in str(row['Model']).lower(), axis=1)]
 
-st.subheader("Müşteri Listesi")
+st.subheader("📋 Müşteri Listesi (Durum değiştirmek için hücreye tıklayın)")
 edited_df = st.data_editor(
     df, 
     use_container_width=True, 
@@ -87,7 +87,34 @@ if st.button("💾 Değişiklikleri Güncelle"):
     st.success("Tüm değişiklikler başarıyla kaydedildi!")
     st.rerun()
 
-# 3. Hatırlatma Algoritması
+# 3. Spesifik Kayıt Silme Algoritması
+st.markdown("---")
+with st.expander("🗑️ Belirli Bir Müşteriyi Sistemden Sil"):
+    if not st.session_state.musteriler.empty:
+        # ID ve İsimleri birleştirerek daha kolay bir seçim sunalım
+        secenekler = ["Seçiniz..."] + st.session_state.musteriler['ID'].tolist()
+        
+        def format_isim(id_val):
+            if id_val == "Seçiniz...":
+                return id_val
+            isim = st.session_state.musteriler[st.session_state.musteriler['ID'] == id_val]['İsim'].values[0]
+            return f"{id_val} - {isim}"
+            
+        silinecek_id = st.selectbox("Silmek istediğiniz müşteriyi seçin:", secenekler, format_func=format_isim)
+        
+        if st.button("❌ Müşteriyi Kalıcı Olarak Sil"):
+            if silinecek_id != "Seçiniz...":
+                # Seçilen ID'yi DataFrame'den çıkar
+                st.session_state.musteriler = st.session_state.musteriler[st.session_state.musteriler['ID'] != silinecek_id]
+                verileri_kaydet()
+                st.success("Müşteri başarıyla silindi!")
+                st.rerun()
+            else:
+                st.error("Lütfen silmek için bir müşteri seçin.")
+    else:
+        st.info("Şu anda sistemde kayıtlı müşteri bulunmuyor.")
+
+# 4. Hatırlatma Algoritması
 st.markdown("---")
 st.subheader("⏰ Takip Hatırlatıcısı (3+ Gün)")
 bugun = datetime.now()
